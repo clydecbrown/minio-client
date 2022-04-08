@@ -22,6 +22,7 @@ setup(
     install_requires=[  # https://packaging.python.org/discussions/install-requires-vs-requirements/
         # See also requirements.txt
         # These are the requirements to install the packaged application, omitting debug/lint tools.
+        'func-timeout>=4.3.5',
         'minio>=7.1.2',
     ]
 )

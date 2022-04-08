@@ -1,3 +1,2 @@
 func-timeout==4.3.5
 minio==7.1.2
-vella-python-utils==1.5b8

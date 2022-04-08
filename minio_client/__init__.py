@@ -3,7 +3,6 @@ MinIO client factory
 https://docs.min.io/docs/python-client-api-reference
 https://github.com/minio/minio-py/tree/release/examples
 """
-import atexit
 import json
 import logging
 from typing import Tuple, Optional
@@ -13,7 +12,6 @@ from minio import Minio
 from minio.credentials import MinioClientConfigProvider
 from minio.error import S3Error
 from urllib3.exceptions import RequestError
-from vella_python_utils.subprocess import subprocess_command
 
 log = logging.getLogger(__name__)
 
@@ -82,7 +80,6 @@ def get_client(alias: str = LOCAL_SERVER_ALIAS, test_server: bool = True) -> Opt
             attempts -= 1
         if attempts == 0:
             return None
-        atexit.register(_stop_server)
 
     return client
 
@@ -99,20 +96,31 @@ def _test_server(local_client: Minio) -> bool:
     return True
 
 
-def _stop_server():
-    """Stop MinIO server when we are done with it. Assumes only one client system-wide."""
-    log.info('Stopping MinIO server')
-    subprocess_command('launchctl unload /Users/clyde/Library/LaunchAgents/clyde.minio-server.plist')
-    subprocess_command('launchctl load /Users/clyde/Library/LaunchAgents/clyde.minio-server.plist')
-
-
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO)
+    client: Optional[Minio] = None
     try:
-        the_client = get_client()
-        print("client:", the_client)
-        if the_client:
-            print("asiatrip:", the_client.bucket_exists("asiatrip"))
-            print("bucket1:", the_client.bucket_exists("bucket1"))
+        client = get_client()
+        print("client:", client)
+        if client:
+            print("asiatrip:", client.bucket_exists("asiatrip"))
+            print("bucket1:", client.bucket_exists("bucket1"))
     except S3Error as e:
         print("error occurred.", e)
+
+    if client and client.bucket_exists("bucket1"):
+        res = client.fget_object("bucket1", "bookmarks.html", '/tmp/test.html')
+        print()
+        print('res', type(res), res)
+        print(res.size)
+        print(res.etag)
+        print(res.last_modified)
+        print(res.content_type)
+        try:
+            print()
+            with client.get_object("bucket1", "bookmarks.html") as res:
+                print('response1', type(res), res)
+                print(res.headers)
+                print(res.headers['ETag'])
+        finally:
+            res.release_conn()
