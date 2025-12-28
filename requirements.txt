@@ -1,2 +1,0 @@
-func-timeout==4.3.5
-minio==7.1.2
